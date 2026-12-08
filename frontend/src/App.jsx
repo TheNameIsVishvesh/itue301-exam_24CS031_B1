@@ -2,19 +2,21 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import BookParcelPage from './pages/BookParcelPage';
 import LoginPage from './pages/LoginPage';
 import MyParcelsPage from './pages/MyParcelsPage';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
-export default function App() {
+function AppLayout() {
+  const { token } = useAuth();
+
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <NavBar />
-        <main className="container">
+    <div className={token ? 'app-shell authenticated' : 'app-shell'}>
+      <NavBar />
+      <main className={token ? 'main-workspace' : ''}>
+        <div className={token ? 'workspace-content' : ''}>
           <Routes>
             <Route path="/" element={<LoginPage />} />
             <Route
@@ -48,7 +50,17 @@ export default function App() {
               }
             />
           </Routes>
-        </main>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppLayout />
       </BrowserRouter>
     </AuthProvider>
   );

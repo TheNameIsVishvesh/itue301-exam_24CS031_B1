@@ -71,7 +71,7 @@ export default function AgentPanel() {
       }
 
       setStatusMessage(
-        `Parcel ${data.parcel.trackingId} updated to "${data.parcel.status}".`
+        `Parcel ${data.parcel.trackingId} transitioned to "${data.parcel.status}".`
       );
       setParcelId('');
     } catch (err) {
@@ -109,27 +109,64 @@ export default function AgentPanel() {
         prev.map((h) => (h._id === data.hub._id ? data.hub : h))
       );
       setHubMessage(
-        `Hub "${data.hub.name}" is now ${
+        `Hub "${data.hub.name}" set to ${
           data.hub.isOperational ? 'Operational' : 'Inactive'
-        }. Cache invalidated.`
+        }. Hub cache invalidated.`
       );
     } catch (err) {
       setHubError(err.message || 'Hub update failed');
     }
   };
 
+  const operationalCount = hubs.filter((h) => h.isOperational).length;
+  const inactiveCount = hubs.length - operationalCount;
+
   return (
     <div>
       <div className="page-header">
-        <h1>Agent Operations Panel</h1>
-        <p>Advance parcel delivery stages and manage hub operational status</p>
+        <div>
+          <h1>Agent Shipment &amp; Hub Management</h1>
+          <p>Advance parcel delivery milestones and control regional hub availability</p>
+        </div>
+      </div>
+
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <div className="kpi-card">
+          <div className="kpi-label">Total Hubs</div>
+          <div className="kpi-value tabular">{hubs.length}</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Operational Hubs</div>
+          <div className="kpi-value tabular" style={{ color: '#15803d' }}>
+            {operationalCount}
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Inactive Hubs</div>
+          <div className="kpi-value tabular" style={{ color: '#b91c1c' }}>
+            {inactiveCount}
+          </div>
+        </div>
       </div>
 
       <div className="agent-grid">
         <div className="card">
-          <h2 style={{ fontSize: '1.2rem', marginBottom: '1rem' }}>
-            Update Parcel Status
+          <h2 style={{ fontSize: '1.12rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+            Parcel Status Progression
           </h2>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
+            Enforced sequential workflow:
+          </p>
+
+          <div className="progression-bar">
+            <span className="progression-step">booked</span>
+            <span>→</span>
+            <span className="progression-step">in-transit</span>
+            <span>→</span>
+            <span className="progression-step">out-for-delivery</span>
+            <span>→</span>
+            <span className="progression-step">delivered</span>
+          </div>
 
           {statusError && <div className="alert alert-error">{statusError}</div>}
           {statusMessage && (
@@ -138,7 +175,7 @@ export default function AgentPanel() {
 
           <form onSubmit={handleStatusUpdate}>
             <div className="form-group">
-              <label htmlFor="parcelId">Parcel ID or Tracking ID</label>
+              <label htmlFor="parcelId">Tracking ID or Parcel ObjectId</label>
               <input
                 id="parcelId"
                 type="text"
@@ -146,12 +183,12 @@ export default function AgentPanel() {
                 value={parcelId}
                 onChange={(e) => setParcelId(e.target.value)}
                 required
-                placeholder="e.g., SP173... or MongoDB ObjectId"
+                placeholder="e.g., SP179671..."
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="nextStatus">Next Status</label>
+              <label htmlFor="nextStatus">Target Stage</label>
               <select
                 id="nextStatus"
                 className="form-control"
@@ -167,17 +204,21 @@ export default function AgentPanel() {
             <button
               type="submit"
               className="btn btn-primary"
+              style={{ width: '100%' }}
               disabled={updatingStatus}
             >
-              {updatingStatus ? 'Updating...' : 'Update Status'}
+              {updatingStatus ? 'Updating Stage...' : 'Advance Parcel Status'}
             </button>
           </form>
         </div>
 
         <div className="card">
-          <h2 style={{ fontSize: '1.2rem', marginBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.12rem', fontWeight: 700, marginBottom: '0.4rem' }}>
             Hub Operational Control
           </h2>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+            Toggling a hub updates MongoDB Atlas and invalidates the 60s node-cache key.
+          </p>
 
           {hubError && <div className="alert alert-error">{hubError}</div>}
           {hubMessage && <div className="alert alert-info">{hubMessage}</div>}
@@ -185,29 +226,29 @@ export default function AgentPanel() {
           {loadingHubs ? (
             <div className="loading-state">Loading hubs...</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
               {hubs.map((hub) => (
-                <div
-                  key={hub._id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.75rem',
-                    border: '1px solid var(--border)',
-                    borderRadius: '6px',
-                  }}
-                >
+                <div key={hub._id} className="hub-row">
                   <div>
-                    <strong>{hub.name}</strong>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
-                      {hub.city} – {hub.pincode}
+                    <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>
+                      <span
+                        className={`status-dot ${
+                          hub.isOperational ? 'online' : 'offline'
+                        }`}
+                      />
+                      {hub.name}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      {hub.city} · Pincode {hub.pincode} ·{' '}
+                      <strong>
+                        {hub.isOperational ? 'Operational' : 'Inactive'}
+                      </strong>
                     </div>
                   </div>
                   <button
                     type="button"
                     className={`btn ${
-                      hub.isOperational ? 'btn-danger' : 'btn-primary'
+                      hub.isOperational ? 'btn-outline-danger' : 'btn-primary'
                     }`}
                     onClick={() => handleToggleHub(hub)}
                   >

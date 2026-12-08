@@ -21,3 +21,8 @@ npm-debug.log*
 Thumbs.db
 scratch/
 *.tmp
+
+# Submission PDF report (stored outside Git repo)
+24CS031_SetA_Report.pdf
+*.pdf
+

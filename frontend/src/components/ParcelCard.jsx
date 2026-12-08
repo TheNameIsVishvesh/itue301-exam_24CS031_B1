@@ -1,9 +1,9 @@
 const STATUS_COLORS = {
-  booked: { backgroundColor: '#dbeafe', color: '#1e40af' },
-  'in-transit': { backgroundColor: '#fef3c7', color: '#92400e' },
-  'out-for-delivery': { backgroundColor: '#ede9fe', color: '#5b21b6' },
-  delivered: { backgroundColor: '#dcfce7', color: '#166534' },
-  cancelled: { backgroundColor: '#fee2e2', color: '#991b1b' },
+  booked: { backgroundColor: '#dbeafe', color: '#1d4ed8' },
+  'in-transit': { backgroundColor: '#ffedd5', color: '#c2410c' },
+  'out-for-delivery': { backgroundColor: '#f3e8ff', color: '#7e22ce' },
+  delivered: { backgroundColor: '#dcfce7', color: '#15803d' },
+  cancelled: { backgroundColor: '#fee2e2', color: '#b91c1c' },
 };
 
 export default function ParcelCard({
@@ -13,10 +13,11 @@ export default function ParcelCard({
   serviceType,
   status,
   charge,
+  originHub,
   onCancel,
 }) {
   const badgeStyle = STATUS_COLORS[status] || {
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#f1f5f9',
     color: '#334155',
   };
 
@@ -29,9 +30,11 @@ export default function ParcelCard({
             <span className="express-tag">EXPRESS</span>
           )}
         </div>
-        <span className="badge" style={badgeStyle}>
-          {status}
-        </span>
+        <div className="parcel-badges">
+          <span className="badge" style={badgeStyle}>
+            {status}
+          </span>
+        </div>
       </div>
 
       <div className="parcel-details">
@@ -40,26 +43,31 @@ export default function ParcelCard({
           <strong>{destinationCity}</strong>
         </div>
         <div>
-          <span>Weight</span>
-          <strong>{weightKg} kg</strong>
+          <span>Origin Hub</span>
+          <strong>
+            {originHub?.city ? `${originHub.city}` : 'Central Hub'}
+          </strong>
         </div>
         <div>
-          <span>Service</span>
-          <strong style={{ textTransform: 'capitalize' }}>{serviceType}</strong>
+          <span>Weight &amp; Service</span>
+          <strong className="tabular" style={{ textTransform: 'capitalize' }}>
+            {weightKg} kg · {serviceType}
+          </strong>
         </div>
         <div>
-          <span>Charge</span>
-          <strong>₹{charge}</strong>
+          <span>Total Charge</span>
+          <strong className="tabular">₹{charge}</strong>
         </div>
       </div>
 
       {status === 'booked' && onCancel && (
         <button
           type="button"
-          className="btn btn-danger"
+          className="btn btn-outline-danger"
+          style={{ width: '100%' }}
           onClick={() => onCancel(trackingId)}
         >
-          Cancel Parcel
+          Cancel Shipment
         </button>
       )}
     </div>

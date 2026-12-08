@@ -52,14 +52,17 @@ export default function BookParcelPage() {
 
   // Calculate live estimated charge during rendering (not in separate state)
   const numericWeight = Number(weightKg);
-  const baseCharge =
-    numericWeight > 0 ? 50 + 20 * numericWeight : 0;
+  const baseCharge = numericWeight > 0 ? 50 + 20 * numericWeight : 0;
+  const expressSurcharge =
+    numericWeight > 0 && serviceType === 'express'
+      ? Math.round(baseCharge * 0.5)
+      : 0;
   const estimatedCharge =
     numericWeight > 0
-      ? Math.round(
-          serviceType === 'express' ? baseCharge * 1.5 : baseCharge
-        )
+      ? Math.round(serviceType === 'express' ? baseCharge * 1.5 : baseCharge)
       : 0;
+
+  const selectedHub = hubs.find((h) => h._id === originHubId);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -105,112 +108,152 @@ export default function BookParcelPage() {
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto' }}>
+    <div>
       <div className="page-header">
-        <h1>Book a Parcel</h1>
-        <p>Schedule a courier pickup from an operational SwiftParcel hub</p>
+        <div>
+          <h1>Book a Parcel</h1>
+          <p>Schedule a courier pickup from an operational SwiftParcel dispatch hub</p>
+        </div>
       </div>
 
-      <div className="card">
-        {error && <div className="alert alert-error">{error}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
 
-        {bookedParcel && (
-          <div className="alert alert-success">
-            <strong>Parcel Booked Successfully!</strong>
-            <div style={{ marginTop: '0.35rem' }}>
-              Tracking ID:{' '}
-              <strong style={{ fontFamily: 'monospace', fontSize: '1.05rem' }}>
-                {bookedParcel.trackingId}
-              </strong>{' '}
-              | Final Charge: <strong>₹{bookedParcel.charge}</strong>
+      {bookedParcel && (
+        <div className="alert alert-success">
+          <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>
+            Shipment Confirmed
+          </div>
+          <div>
+            Tracking ID:{' '}
+            <strong className="tracking-id" style={{ fontSize: '1.05rem', color: '#166534' }}>
+              {bookedParcel.trackingId}
+            </strong>{' '}
+            · Destination: <strong>{bookedParcel.destinationCity}</strong> · Final Charge:{' '}
+            <strong className="tabular">₹{bookedParcel.charge}</strong>
+          </div>
+        </div>
+      )}
+
+      <div className="booking-layout">
+        <div className="card">
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label htmlFor="originHubId">Origin Dispatch Hub</label>
+              <select
+                id="originHubId"
+                className="form-control"
+                value={originHubId}
+                onChange={(e) => setOriginHubId(e.target.value)}
+                disabled={loadingHubs}
+                required
+              >
+                {loadingHubs ? (
+                  <option value="">Loading hubs...</option>
+                ) : (
+                  hubs.map((hub) => (
+                    <option key={hub._id} value={hub._id}>
+                      {hub.name} – {hub.city} ({hub.pincode})
+                      {!hub.isOperational ? ' [Inactive]' : ''}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="destinationCity">Destination City</label>
+              <input
+                id="destinationCity"
+                type="text"
+                className="form-control"
+                value={destinationCity}
+                onChange={(e) => setDestinationCity(e.target.value)}
+                required
+                placeholder="e.g., Bengaluru, Mumbai, Delhi"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="weightKg">Parcel Weight (kg) — 0.1 to 30 kg</label>
+              <input
+                id="weightKg"
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="30"
+                className="form-control tabular"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="serviceType">Service Tier</label>
+              <div className="service-options" style={{ marginBottom: '0.5rem' }}>
+                <button
+                  type="button"
+                  className={`service-option ${serviceType === 'standard' ? 'selected' : ''}`}
+                  onClick={() => setServiceType('standard')}
+                >
+                  <strong>Standard Ground</strong>
+                  <span>₹50 base + ₹20/kg</span>
+                </button>
+                <button
+                  type="button"
+                  className={`service-option ${serviceType === 'express' ? 'selected' : ''}`}
+                  onClick={() => setServiceType('express')}
+                >
+                  <strong>Express Priority</strong>
+                  <span>1.5× Standard rate</span>
+                </button>
+              </div>
+              <select
+                id="serviceType"
+                className="form-control"
+                value={serviceType}
+                onChange={(e) => setServiceType(e.target.value)}
+              >
+                <option value="standard">Standard (₹50 + ₹20/kg)</option>
+                <option value="express">Express (1.5× Standard)</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.72rem 1.25rem' }}
+              disabled={submitting || loadingHubs}
+            >
+              {submitting ? 'Confirming Booking...' : 'Confirm & Book Shipment'}
+            </button>
+          </form>
+        </div>
+
+        <aside className="price-summary-card">
+          <h3>Estimated Shipment Fare</h3>
+          <div className="price-hero tabular">₹{estimatedCharge}</div>
+
+          <div className="price-breakdown">
+            <div className="price-row">
+              <span>Origin Hub</span>
+              <span>{selectedHub ? selectedHub.city : '—'}</span>
+            </div>
+            <div className="price-row">
+              <span>Base + Weight Rate</span>
+              <span className="tabular">₹{Math.round(baseCharge)}</span>
+            </div>
+            <div className="price-row">
+              <span>Express Multiplier</span>
+              <span className="tabular">
+                {serviceType === 'express' ? `+₹${expressSurcharge} (1.5×)` : '₹0 (1.0×)'}
+              </span>
+            </div>
+            <div className="price-row" style={{ color: '#94a3b8', fontSize: '0.78rem', marginTop: '0.35rem' }}>
+              <span>Final charge is verified server-side upon booking.</span>
             </div>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="originHubId">Origin Hub</label>
-            <select
-              id="originHubId"
-              className="form-control"
-              value={originHubId}
-              onChange={(e) => setOriginHubId(e.target.value)}
-              disabled={loadingHubs}
-              required
-            >
-              {loadingHubs ? (
-                <option value="">Loading hubs...</option>
-              ) : (
-                hubs.map((hub) => (
-                  <option key={hub._id} value={hub._id}>
-                    {hub.name} – {hub.city} ({hub.pincode})
-                    {!hub.isOperational ? ' [Inactive]' : ''}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="destinationCity">Destination City</label>
-            <input
-              id="destinationCity"
-              type="text"
-              className="form-control"
-              value={destinationCity}
-              onChange={(e) => setDestinationCity(e.target.value)}
-              required
-              placeholder="e.g., Bengaluru, Mumbai, Delhi"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="weightKg">Weight (kg) — 0.1 to 30 kg</label>
-            <input
-              id="weightKg"
-              type="number"
-              step="0.1"
-              min="0.1"
-              max="30"
-              className="form-control"
-              value={weightKg}
-              onChange={(e) => setWeightKg(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="serviceType">Service Type</label>
-            <select
-              id="serviceType"
-              className="form-control"
-              value={serviceType}
-              onChange={(e) => setServiceType(e.target.value)}
-            >
-              <option value="standard">Standard (₹50 + ₹20/kg)</option>
-              <option value="express">Express (1.5× Standard)</option>
-            </select>
-          </div>
-
-          <div className="estimate-box">
-            <div>
-              <div style={{ fontWeight: 600 }}>Estimated Charge</div>
-              <small style={{ color: 'var(--muted)' }}>
-                Rounded to nearest rupee
-              </small>
-            </div>
-            <div className="estimate-amount">₹{estimatedCharge}</div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%' }}
-            disabled={submitting || loadingHubs}
-          >
-            {submitting ? 'Booking Parcel...' : 'Confirm Booking'}
-          </button>
-        </form>
+        </aside>
       </div>
     </div>
   );

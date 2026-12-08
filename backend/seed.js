@@ -31,6 +31,28 @@ const SEED_HUBS = [
   },
 ];
 
+async function upsertDemoAccount({ name, email, role, plainPassword }) {
+  if (!plainPassword) {
+    console.log(`Skipping ${email}: password env var not set.`);
+    return;
+  }
+
+  const hashedPassword = await bcrypt.hash(plainPassword, 10);
+  await Customer.findOneAndUpdate(
+    { email },
+    {
+      $set: {
+        name,
+        email,
+        password: hashedPassword,
+        role,
+      },
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+  console.log(`Verified demo account: ${email} (role: ${role})`);
+}
+
 async function seed() {
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI is not set in backend/.env');
@@ -48,22 +70,19 @@ async function seed() {
   }
   console.log(`Verified ${SEED_HUBS.length} hubs (idempotent upsert).`);
 
-  // Ensure a default agent account exists for testing AgentPanel and agent routes
-  const agentEmail = 'agent@swiftparcel.in';
-  const existingAgent = await Customer.findOne({ email: agentEmail });
-  if (!existingAgent) {
-    const hashedPassword = await bcrypt.hash('Agent@123', 10);
-    await Customer.create({
-      name: 'SwiftParcel Field Agent',
-      email: agentEmail,
-      password: hashedPassword,
-      phone: '9876543210',
-      role: 'agent',
-    });
-    console.log('Created default agent account: agent@swiftparcel.in');
-  } else {
-    console.log('Default agent account already exists.');
-  }
+  await upsertDemoAccount({
+    name: 'SwiftParcel Demo Customer',
+    email: 'customer@swiftparcel.in',
+    role: 'customer',
+    plainPassword: process.env.DEMO_CUSTOMER_PASSWORD,
+  });
+
+  await upsertDemoAccount({
+    name: 'SwiftParcel Demo Agent',
+    email: 'agent@swiftparcel.in',
+    role: 'agent',
+    plainPassword: process.env.DEMO_AGENT_PASSWORD,
+  });
 
   await mongoose.disconnect();
   console.log('Seeding completed cleanly.');

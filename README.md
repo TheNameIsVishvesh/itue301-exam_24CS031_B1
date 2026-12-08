@@ -185,7 +185,7 @@ Measured from `vite build` in `frontend/`:
 | Build Configuration | Main JS Bundle (`index-*.js`) | Main JS (gzip) | `AgentPanel` Chunk | Build Time |
 |---|---|---|---|---|
 | **Before** (Static import) | `279.64 kB` | `87.95 kB` | `0 kB` (bundled in main) | `585 ms` |
-| **After** (`React.lazy` + `Suspense`) | `277.10 kB` | `87.72 kB` | `3.94 kB` (`1.56 kB` gzip) | `619 ms` |
+| **After** (`React.lazy` + `Suspense`) | `285.49 kB` | `89.72 kB` | `5.56 kB` (`1.89 kB` gzip) | `640 ms` |
 
 ---
 
